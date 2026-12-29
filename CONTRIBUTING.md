@@ -28,6 +28,15 @@ xcaddy build v2.8.0 --with "github.com/Nantor/caddyfile-values=$PWD"
 
 CI runs the same checks and also verifies Windows and macOS builds.
 
+The minimum supported versions are Go 1.24.0 and Caddy 2.8.0. CI checks these
+minimums and tests with both Go 1.24.0 and the latest stable Go. The Caddy
+compatibility workflow tests newer Caddy releases separately. Review dependency
+updates for changes to either minimum, including increases caused by indirect
+dependencies. Raise a minimum only as an explicit compatibility decision, and
+update the CI checks and documentation together. Dependabot security updates
+may require such a decision; users should build with a supported Go release
+and run a patched Caddy release where possible.
+
 Optionally, if you use [mise](https://mise.jdx.dev/), `mise.toml` pins the Go and `xcaddy` versions and provides task shortcuts (`mise tasks`):
 
 ```sh

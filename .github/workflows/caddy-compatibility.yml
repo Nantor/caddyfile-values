@@ -49,6 +49,9 @@ jobs:
       - name: Test with Caddy ${{ matrix.caddy }}
         env:
           CADDY_VERSION: ${{ matrix.caddy }}
+          # setup-go sets GOTOOLCHAIN=local; allow newer Caddy releases to
+          # download the Go toolchain required by their go.mod.
+          GOTOOLCHAIN: auto
         run: |
           # Keep direct dependencies, but resolve indirect dependencies afresh for
           # each Caddy release instead of retaining the current version's graph.
