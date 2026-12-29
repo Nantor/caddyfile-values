@@ -49,6 +49,8 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version: stable
+          # The first setup-go step already populated the shared module cache.
+          cache: false
       - name: Test with latest stable Go
         run: go test -race ./...
 
