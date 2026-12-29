@@ -25,13 +25,7 @@ Keep ports, upstreams, messages, and environment-specific settings in structured
 
 ## Quick look
 
-<table>
-<tr>
-<th><code>Caddyfile</code></th>
-<th><code>settings.yml</code> &amp; <code>settings.json</code></th>
-</tr>
-<tr>
-<td>
+**`Caddyfile`**
 
 ```caddyfile
 {value:settings.yml@/listen/address} {
@@ -40,16 +34,16 @@ Keep ports, upstreams, messages, and environment-specific settings in structured
 }
 ```
 
-</td>
-<td>
+**`settings.yml`**
 
 ```yaml
-# settings.yml
 listen:
   address: "http://localhost:8080"
 health:
   message: "Service is healthy"
 ```
+
+**`settings.json`**
 
 ```json
 {
@@ -57,10 +51,6 @@ health:
   "upstreams": ["127.0.0.1:9000"]
 }
 ```
-
-</td>
-</tr>
-</table>
 
 ---
 
