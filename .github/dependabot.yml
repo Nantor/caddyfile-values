@@ -4,6 +4,13 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Keep the supported Caddy minimum; security updates still need review.
+    ignore:
+      - dependency-name: github.com/caddyserver/caddy/v2
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
   - package-ecosystem: github-actions
     directory: /
     schedule:

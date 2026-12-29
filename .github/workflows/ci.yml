@@ -18,11 +18,22 @@ jobs:
   # .github/rulesets/main.json; rename them in both places.
   test:
     runs-on: ubuntu-latest
+    env:
+      # Do not silently download a newer toolchain during the minimum test.
+      GOTOOLCHAIN: local
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          # Keep in sync with the minimum version checks below and README.md.
+          go-version: '1.24.0'
+      - name: Check minimum supported versions
+        run: |
+          go mod edit -json | jq -e '
+            .Go == "1.24.0" and
+            any(.Require[]; .Path == "github.com/caddyserver/caddy/v2" and .Version == "v2.8.0" and .Indirect != true)
+          ' > /dev/null
+          test "$(go list -m -f '{{.Version}}' github.com/caddyserver/caddy/v2)" = v2.8.0
       - name: Check formatting
         run: test -z "$(gofmt -l . | tee /dev/stderr)"
       - name: Check go.mod and go.sum are tidy
@@ -35,6 +46,11 @@ jobs:
         run: |
           GOOS=windows go build ./...
           GOOS=darwin go build ./...
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - name: Test with latest stable Go
+        run: go test -race ./...
 
   build:
     runs-on: ubuntu-latest
