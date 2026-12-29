@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # The job IDs "test" and "build" are required status checks in
+  # .github/rulesets/main.json; rename them in both places.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Check formatting
+        run: test -z "$(gofmt -l . | tee /dev/stderr)"
+      - name: Check go.mod and go.sum are tidy
+        run: go mod tidy -diff
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -race ./...
+      - name: Cross-compile
+        run: |
+          GOOS=windows go build ./...
+          GOOS=darwin go build ./...
+
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # Keep in sync with mise.toml.
+      XCADDY_VERSION: v0.4.7
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Install xcaddy
+        run: go install "github.com/caddyserver/xcaddy/cmd/xcaddy@$XCADDY_VERSION"
+      - name: Build Caddy with the adapter
+        run: |
+          caddy_version=$(go list -m -f '{{.Version}}' github.com/caddyserver/caddy/v2)
+          xcaddy build "$caddy_version" --with "github.com/Nantor/caddyfile-values=$PWD"
+      - name: Check the adapter is registered
+        run: ./caddy list-modules | grep -Fx caddy.adapters.caddyfile-values
+      - name: Adapt and validate the example
+        run: ./caddy adapt --adapter caddyfile-values --config example/Caddyfile --validate

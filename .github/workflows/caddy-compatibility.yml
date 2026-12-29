@@ -1,0 +1,74 @@
+name: Caddy compatibility
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    outputs:
+      versions: ${{ steps.versions.outputs.versions }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Discover stable Caddy releases
+        id: versions
+        run: |
+          versions=$(go list -m -versions github.com/caddyserver/caddy/v2 | tr ' ' '\n' | \
+            grep -E '^v2\.(8|9|[1-9][0-9]+)\.[0-9]+$' | \
+            jq -R -s -c 'split("\n") | map(select(length > 0))')
+          test "$versions" != '[]'
+          echo "versions=$versions" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: versions
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        caddy: ${{ fromJSON(needs.versions.outputs.versions) }}
+    name: Caddy ${{ matrix.caddy }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Test with Caddy ${{ matrix.caddy }}
+        env:
+          CADDY_VERSION: ${{ matrix.caddy }}
+        run: |
+          # Keep direct dependencies, but resolve indirect dependencies afresh for
+          # each Caddy release instead of retaining the current version's graph.
+          go mod edit -json | jq -r --arg caddy "$CADDY_VERSION" '
+            "module \(.Module.Path)\n\ngo \(.Go)\n\nrequire (\n" +
+            ([.Require[] | select(.Indirect != true and .Path != "github.com/caddyserver/caddy/v2") |
+              "  \(.Path) \(.Version)"] | join("\n")) +
+            "\n  github.com/caddyserver/caddy/v2 \($caddy)\n)"
+          ' > go.mod.compat
+          mv go.mod.compat go.mod
+          # Raise the test module's Go version when Caddy needs a newer one;
+          # this lets Go's automatic toolchain selection take effect.
+          caddy_mod=$(go list -mod=mod -m -json "github.com/caddyserver/caddy/v2@$CADDY_VERSION" | jq -r '.GoMod')
+          caddy_go=$(go mod edit -json "$caddy_mod" | jq -r '.Go')
+          project_go=$(go mod edit -json | jq -r '.Go')
+          test_go=$(printf '%s\n%s\n' "$project_go" "$caddy_go" | sort -V | tail -n 1)
+          go mod edit -go="$test_go"
+          selected=$(go list -mod=mod -m -f '{{.Version}}' github.com/caddyserver/caddy/v2)
+          test "$selected" = "$CADDY_VERSION" || {
+            echo "Requested $CADDY_VERSION, but Go selected $selected" >&2
+            exit 1
+          }
+          go test -mod=mod ./...

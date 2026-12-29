@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/Nantor/caddyfile-values/security/advisories/new
+    about: Report vulnerabilities privately instead of opening a public issue.
+  - name: Questions about Caddy itself
+    url: https://caddy.community/
+    about: Directives, TLS and other behaviour that does not involve this adapter belong in the Caddy community forum.

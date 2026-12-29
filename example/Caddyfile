@@ -1,0 +1,4 @@
+{value:settings.yml@/listen/address} {
+	respond /healthz "{value:settings.yml@/health/message}" {value:settings.json@/health/status}
+	reverse_proxy {value:settings.json@/upstreams/0}
+}

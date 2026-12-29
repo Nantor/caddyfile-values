@@ -1,0 +1,94 @@
+name: Bug report
+description: The adapter fails, rejects a valid reference, or produces a wrong config.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this.
+
+        Issues are public: replace secrets, tokens and private hostnames in everything you paste.
+        Do not report security vulnerabilities here; use [private vulnerability reporting](https://github.com/Nantor/caddyfile-values/security/advisories/new) instead.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the problem and paste the complete error message or the wrong part of the adapted JSON.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: caddyfile
+    attributes:
+      label: Minimal Caddyfile
+      description: The smallest Caddyfile that still shows the problem, including imported files if the reference is inside one.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: data-files
+    attributes:
+      label: Data files
+      description: Name and content of each referenced YAML or JSON file, with its path relative to the main Caddyfile.
+      placeholder: |
+        # settings.yml
+        listen:
+          address: localhost:8080
+      render: yaml
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      description: The exact command you ran.
+      placeholder: caddy adapt --adapter caddyfile-values --config Caddyfile --validate
+    validations:
+      required: true
+  - type: input
+    id: adapter-version
+    attributes:
+      label: Adapter version
+      description: Release tag or commit of caddyfile-values. `caddy build-info` lists it.
+      placeholder: v0.1.0
+    validations:
+      required: true
+  - type: input
+    id: caddy-version
+    attributes:
+      label: Caddy version
+      description: Output of `caddy version`.
+      placeholder: v2.11.9
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: How Caddy was built
+      description: The xcaddy command or Dockerfile line, including other plugins.
+      placeholder: xcaddy build v2.11.9 --with github.com/Nantor/caddyfile-values@v0.1.0
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Operating system and architecture
+      placeholder: Debian 13, linux/amd64
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the existing issues and this is not a duplicate.
+          required: true
+        - label: The problem still occurs with the latest release of the adapter.
+          required: true
+        - label: The same Caddyfile works with Caddy's standard `caddyfile` adapter once the references are replaced by their values.
+          required: false

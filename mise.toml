@@ -1,0 +1,43 @@
+[tools]
+go = "1.24.0"
+"go:github.com/caddyserver/xcaddy/cmd/xcaddy" = "0.4.7"
+
+[tasks.fmt]
+description = "Format Go source files"
+run = "gofmt -w ."
+
+[tasks.test]
+description = "Run unit tests with the race detector"
+run = "go test -race ./..."
+
+[tasks.check]
+description = "Run formatting, go.mod, vet, tests, and cross-compile checks"
+run = [
+  'test -z "$(gofmt -l . | tee /dev/stderr)"',
+  "go mod tidy -diff",
+  "go vet ./...",
+  "go test -race ./...",
+  "GOOS=windows go build ./...",
+  "GOOS=darwin go build ./...",
+]
+
+[tasks.build]
+description = "Build ./caddy with the local adapter"
+run = '''
+caddy_version=$(go list -m github.com/caddyserver/caddy/v2 | awk '{print $2}')
+xcaddy build "$caddy_version" --with "github.com/Nantor/caddyfile-values=$PWD"
+'''
+
+[tasks.adapt]
+description = "Adapt and validate example/Caddyfile"
+depends = ["build"]
+run = "./caddy adapt --adapter caddyfile-values --config example/Caddyfile --pretty --validate"
+
+[tasks.run]
+description = "Run ./caddy with example/Caddyfile"
+depends = ["build"]
+run = "./caddy run --adapter caddyfile-values --config example/Caddyfile"
+
+[tasks.clean]
+description = "Remove built Caddy binaries"
+run = "rm -f caddy caddy.exe"

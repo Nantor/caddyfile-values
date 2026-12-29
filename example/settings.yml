@@ -1,0 +1,4 @@
+listen:
+  address: "http://localhost:8080"
+health:
+  message: "Service is healthy"
